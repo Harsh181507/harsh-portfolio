@@ -13,7 +13,6 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from fastapi import Depends, FastAPI, HTTPException, Request  # noqa: E402
-from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import StreamingResponse  # noqa: E402
 from groq import APIError, AsyncGroq, RateLimitError  # noqa: E402
 from pydantic import BaseModel, Field, field_validator  # noqa: E402
@@ -51,7 +50,8 @@ limiter = Limiter(int(os.getenv("RATE_LIMIT_PER_MINUTE") or 20))
 
 
 def rate_limit(request: Request) -> None:
-    who = request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "unknown")
+    # Vercel always writes this header itself, so a visitor can't make up an address
+    who = request.headers.get("x-real-ip") or (request.client.host if request.client else "unknown")
     if not limiter.allow(who):
         raise HTTPException(429, BUSY)
 
@@ -59,13 +59,17 @@ def rate_limit(request: Request) -> None:
 _client: AsyncGroq | None = None
 
 
+def groq_key() -> str:
+    return (os.getenv("GROQ_API_KEY") or "").strip()  # pasted by hand, so a space may come along
+
+
 def groq_client() -> AsyncGroq:
     global _client
     if _client is None:
-        if not os.getenv("GROQ_API_KEY"):
+        if not groq_key():
             log.error("GROQ_API_KEY is not set")
             raise HTTPException(503, DOWN)
-        _client = AsyncGroq(timeout=30, max_retries=0)
+        _client = AsyncGroq(api_key=groq_key(), timeout=30, max_retries=0)
     return _client
 
 
@@ -93,24 +97,17 @@ class MatchIn(BaseModel):
     job_description: str = Field(min_length=40, max_length=15000)
 
 
-def site_addresses(value: str | None) -> list[str]:
-    """Browsers send the address without a slash at the end, but people paste it with one."""
-    return [o for part in (value or "http://localhost:5173").split(",") if (o := part.strip().rstrip("/"))]
-
-
 app = FastAPI(title="Harsh's portfolio API", docs_url=None, redoc_url=None, openapi_url=None)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=site_addresses(os.getenv("ALLOWED_ORIGINS")),
-    allow_methods=["GET", "POST"],
-    allow_headers=["content-type"],
-)
 get_profile()  # fail at start, not on the first question, if profile.json is broken
 
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"ok": True, "ai": bool(os.getenv("GROQ_API_KEY"))}
+    """The site asks this as soon as it opens, so the server is up and ready before the first question."""
+    ready = bool(groq_key())
+    if ready:
+        groq_client()
+    return {"ok": True, "ai": ready}
 
 
 @app.post("/api/chat", dependencies=[Depends(rate_limit)])

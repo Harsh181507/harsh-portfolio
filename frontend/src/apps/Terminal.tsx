@@ -82,7 +82,7 @@ function Session() {
   const ask = async (question: string, id: number, before: string) => {
     const ctl = (job.current = new AbortController())
     setBusy(true)
-    const timer = setTimeout(() => print(id, before + paint('2', 'Waking up my server, this can take up to a minute') + '\n'), 6000)
+    const timer = setTimeout(() => print(id, before + paint('2', 'Still thinking, just a moment') + '\n'), 6000)
     let said = ''
     try {
       await answer(question, talk.current.slice(-12), ctl.signal, (t) => {

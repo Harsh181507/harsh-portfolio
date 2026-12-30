@@ -14,7 +14,6 @@ export type Match = {
 }
 export type Msg = { id: number; role: 'user' | 'assistant'; text: string; match?: Match; failed?: boolean }
 
-const API = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 const KEY = 'harsh-chat'
 const OFFLINE = `I can't reach my AI right now. Please try again in a moment, or email me at ${profile.contact.email}.`
 const NOT_A_JOB = "That doesn't look like a job description. Paste the full post, with the requirements, and I'll check it."
@@ -42,7 +41,7 @@ export function matchText(m: Match): string {
 }
 
 async function post(path: string, body: unknown, signal: AbortSignal): Promise<Response> {
-  const r = await fetch(API + path, {
+  const r = await fetch(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),

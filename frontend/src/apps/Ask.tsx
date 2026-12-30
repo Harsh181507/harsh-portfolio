@@ -91,7 +91,7 @@ function Chat() {
         {state === 'thinking' && (
           <Reply className="flex items-center gap-2 !py-[9px]">
             <span className="flex gap-1" role="status" aria-label="Thinking"><i className="dot" /><i className="dot [animation-delay:.15s]" /><i className="dot [animation-delay:.3s]" /></span>
-            {slow && <span className="text-[12px] text-white/60 phone:text-[14px]">Waking up my server, this can take up to a minute</span>}
+            {slow && <span className="text-[12px] text-white/60 phone:text-[14px]">Still thinking, just a moment</span>}
           </Reply>
         )}
       </div>

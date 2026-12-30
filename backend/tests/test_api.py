@@ -126,6 +126,29 @@ def test_missing_key_gives_a_clear_error(monkeypatch):
     assert r.status_code == 503 and "key" not in r.json()["detail"].lower()
 
 
+def test_health_gets_the_ai_ready(monkeypatch):
+    client = TestClient(main.app)
+    monkeypatch.setattr(main, "_client", None)
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    assert client.get("/api/health").json() == {"ok": True, "ai": False} and main._client is None
+    monkeypatch.setenv("GROQ_API_KEY", " pasted-with-spaces \n")
+    assert client.get("/api/health").json() == {"ok": True, "ai": True}
+    assert main._client.api_key == "pasted-with-spaces"
+
+
+def test_a_made_up_address_does_not_get_around_the_limit(api, monkeypatch):
+    client, _ = api()
+    monkeypatch.setattr(main, "limiter", main.Limiter(1))
+    ask = lambda ip, **more: client.post("/api/chat", json={"message": "hi"}, headers={"x-real-ip": ip, **more}).status_code
+    assert [ask("1.1.1.1"), ask("1.1.1.1", **{"cf-connecting-ip": "9.9.9.9"}), ask("2.2.2.2")] == [200, 429, 200]
+
+
+def test_other_websites_cannot_use_the_api():
+    asks = {"origin": "https://other.example", "access-control-request-method": "POST", "access-control-request-headers": "content-type"}
+    r = TestClient(main.app).options("/api/chat", headers=asks)
+    assert r.status_code == 405 and "access-control-allow-origin" not in r.headers
+
+
 def test_rate_limit_per_visitor():
     limiter = main.Limiter(2)
     assert [limiter.allow("a", 0), limiter.allow("a", 1), limiter.allow("a", 2)] == [True, True, False]
@@ -254,8 +277,3 @@ def test_the_small_model_gets_more_time_to_think():
     assert (small["reasoning_effort"], big["reasoning_effort"]) == ("medium", "low")
     assert small["max_completion_tokens"] > big["max_completion_tokens"]
     assert "reasoning_effort" not in other
-
-
-def test_site_addresses_work_with_or_without_a_slash():
-    assert main.site_addresses("https://a.vercel.app/, https://b.dev ,") == ["https://a.vercel.app", "https://b.dev"]
-    assert main.site_addresses("") == main.site_addresses(None) == ["http://localhost:5173"]
