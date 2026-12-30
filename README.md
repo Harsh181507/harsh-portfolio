@@ -115,7 +115,7 @@ cd backend && python tests/live_check.py  # asks the real AI a few questions, us
 
 Good to know about the free plans:
 
-- Vercel stops the API when nobody uses it. The site starts it again as soon as someone opens the page, which takes a few seconds at most.
+- Vercel stops the API when nobody uses it. The site starts it again as soon as someone opens the page, which takes a second or two.
 - A free Groq key allows 100 requests a day and 8,000 tokens a minute for each model. With three models that is about 300 answers a day and 8 a minute, for all visitors together.
 
 ## Project structure
