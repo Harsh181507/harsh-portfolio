@@ -1,4 +1,5 @@
 import { useEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
+import { usePhone } from '../lib/screen'
 import { useWindows, type AppId } from '../lib/windows'
 import { Cross, Dash, Squares } from './icons'
 
@@ -21,7 +22,17 @@ export function follow(e: PointerEvent, onMove: (dx: number, dy: number) => void
   addEventListener('pointercancel', end)
 }
 
-type Props = { id: AppId; label: string; w: number; h: string; className?: string; children: ReactNode }
+/**
+ * A finger that quickly slides over a page counts as a throw, and the browser takes the next tap
+ * for stopping it. So it never hears of a slide over things that move by themselves.
+ */
+export function still(el: Element | null | undefined) {
+  const stop = (e: Event) => e.preventDefault()
+  el?.addEventListener('touchmove', stop, { passive: false })
+  return () => el?.removeEventListener('touchmove', stop)
+}
+
+type Props = { id: AppId; label: string; w: number; h: number; className?: string; children: ReactNode }
 
 export function Window(props: Props) {
   const win = useWindows().state.wins[props.id]
@@ -30,6 +41,7 @@ export function Window(props: Props) {
 
 function Frame({ id, label, w, h, className = '', children }: Props) {
   const { state, dispatch } = useWindows()
+  const phone = usePhone()
   const win = state.wins[id]!
   const box = useRef<HTMLDivElement>(null)
   const at = useRef({ x: 0, y: 0 })
@@ -40,11 +52,31 @@ function Frame({ id, label, w, h, className = '', children }: Props) {
     if (win.phase === 'open' && el && !el.contains(document.activeElement)) el.focus({ preventScroll: true })
   }, [win.phase, win.z])
 
+  useEffect(() => still(box.current?.querySelector('[data-bar]')), [])
+  useEffect(() => {
+    if (!phone) return
+    // it may have been moved while the page was still wide
+    at.current = { x: 0, y: 0 }
+    for (const way of ['--dx', '--dy']) box.current!.style.removeProperty(way)
+  }, [phone])
+
+  /** A phone's window has nowhere to move, but pulling its title bar down puts it away. */
+  const pull = (e: PointerEvent, el: HTMLElement) => {
+    let down = 0
+    const move = (y: number, transition: string) => {
+      el.style.transition = transition
+      el.style.setProperty('--dy', `${y}px`)
+    }
+    follow(e, (_, dy) => move((down = Math.max(0, dy)), 'none'), () => (down > 90 ? dispatch({ type: 'hide', id }) : move(0, 'translate 0.25s ease-out')))
+  }
+
   const onPointerDown = (e: PointerEvent) => {
     if (win.z !== state.top) dispatch({ type: 'open', id })
     const target = e.target as Element
-    if (e.button !== 0 || win.max || !target.closest('[data-bar]') || target.closest('button,input,a')) return
+    if (e.button !== 0 || !target.closest('[data-bar]') || target.closest('button,input,a')) return
     const el = box.current!
+    if (phone) return pull(e, el)
+    if (win.max) return
     const r = el.getBoundingClientRect()
     const from = { ...at.current }
     document.documentElement.classList.add('dragging')
@@ -68,54 +100,35 @@ function Frame({ id, label, w, h, className = '', children }: Props) {
       data-phase={win.phase}
       data-max={win.max}
       onPointerDown={onPointerDown}
-      onAnimationEnd={(e) => e.target === e.currentTarget && dispatch({ type: 'done', id })}
+      onAnimationEnd={(e) => {
+        if (e.target !== e.currentTarget) return
+        if (phone) e.currentTarget.style.removeProperty('--dy')
+        dispatch({ type: 'done', id })
+      }}
       className={`win flex flex-col overflow-hidden rounded-xl border border-white/10 font-win shadow-2xl outline-none ${className}`}
-      style={{ '--w': `min(${w}px, 100vw - 16px)`, '--h': h, zIndex: win.z } as CSSProperties}
+      style={{ '--w': `${w}px`, '--h': `${h}px`, zIndex: win.z } as CSSProperties}
     >
       {children}
     </section>
   )
 }
 
-/** Title bar with the three round buttons. */
-export function Bar({ id, h, className = '', children }: { id: AppId; h: number; className?: string; children?: ReactNode }) {
-  return (
-    <header data-bar className={`relative flex shrink-0 cursor-grab items-center border-b border-white/[0.07] bg-[#2a2a2c] px-4 ${className}`} style={{ height: h }}>
-      <Lights id={id} />
-      {children}
-    </header>
-  )
-}
-
+/** The three round buttons of a window. They are bigger on a phone, and always show what they do. */
 export function Lights({ id }: { id: AppId }) {
   const { dispatch } = useWindows()
+  const b = "relative grid size-3 place-items-center rounded-full text-black/60 after:absolute after:-inset-x-[3.5px] after:-inset-y-2 after:content-[''] phone:size-[15px] phone:after:-inset-x-[5px] phone:after:-inset-y-3.5"
+  const g = 'size-2 opacity-0 group-hover:opacity-100 phone:size-[9px] phone:opacity-100'
   return (
-    <TrafficLights
-      onClose={() => dispatch({ type: 'close', id })}
-      onHide={() => dispatch({ type: 'hide', id })}
-      onMax={() => dispatch({ type: 'max', id })}
-    />
-  )
-}
-
-export function TrafficLights({ onClose, onHide = onClose, onMax }: { onClose: () => void; onHide?: () => void; onMax?: () => void }) {
-  const b = "relative grid size-3 place-items-center rounded-full text-black/60 after:absolute after:-inset-x-[3.5px] after:-inset-y-2 after:content-['']"
-  const g = 'size-2 opacity-0 group-hover:opacity-100'
-  return (
-    <div className="group relative z-10 flex gap-[7px]">
-      <button type="button" aria-label="Close" title="Close" onClick={onClose} className={`${b} bg-[#FF5F57]`}>
+    <div className="group relative z-10 flex shrink-0 gap-[7px] phone:gap-2.5">
+      <button type="button" aria-label="Close" title="Close" onClick={() => dispatch({ type: 'close', id })} className={`${b} bg-[#FF5F57]`}>
         <Cross className={g} strokeWidth={4} />
       </button>
-      <button type="button" aria-label="Minimise" title="Minimise" onClick={onHide} className={`${b} bg-[#FEBC2E]`}>
+      <button type="button" aria-label="Minimise" title="Minimise" onClick={() => dispatch({ type: 'hide', id })} className={`${b} bg-[#FEBC2E]`}>
         <Dash className={g} strokeWidth={4} />
       </button>
-      {onMax ? (
-        <button type="button" aria-label="Full size" title="Full size" onClick={onMax} className={`${b} bg-[#28C840]`}>
-          <Squares className={g} strokeWidth={3} />
-        </button>
-      ) : (
-        <span className="size-3 rounded-full bg-[#28C840]" />
-      )}
+      <button type="button" aria-label="Full size" title="Full size" onClick={() => dispatch({ type: 'max', id })} className={`${b} bg-[#28C840]`}>
+        <Squares className={g} strokeWidth={3} />
+      </button>
     </div>
   )
 }

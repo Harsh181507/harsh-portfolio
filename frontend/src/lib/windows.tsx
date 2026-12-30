@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type Dispatch, type ReactNode } from 'react'
+import { useBack } from './back'
 import type { Place } from './files'
+import { usePhone } from './screen'
 
 export type AppId = 'finder' | 'browser' | 'gallery' | 'contact' | 'terminal' | 'ask'
 export type Win = { z: number; phase: 'open' | 'closing' | 'hiding' | 'hidden'; max: boolean }
@@ -15,11 +17,17 @@ export type Action =
   | { type: 'open'; id: AppId; place?: Place; pick?: string }
   | { type: 'close' | 'hide' | 'max' | 'done'; id: AppId }
   | { type: 'picture'; id: string | null }
+  /** Puts away whatever is in front, without losing it. */
+  | { type: 'back' }
 
 export const initial: State = { top: 0, wins: {}, go: null, picture: null }
 
 export function reduce(s: State, a: Action): State {
   if (a.type === 'picture') return { ...s, picture: a.id }
+  if (a.type === 'back') {
+    const id = front(s)
+    return s.picture ? { ...s, picture: null } : id ? reduce(s, { type: 'hide', id }) : s
+  }
   const win = s.wins[a.id]
   const set = (w: Partial<Win>) => ({ ...s, wins: { ...s.wins, [a.id]: { ...win!, ...w } } })
   switch (a.type) {
@@ -70,6 +78,8 @@ export function WindowsProvider({ children }: { children: ReactNode }) {
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
   }, [state.picture, topId])
+  const open = Object.values(state.wins).filter((w) => w.phase === 'open').length + (state.picture ? 1 : 0)
+  useBack(usePhone() !== null, open, () => dispatch({ type: 'back' }))
   const value = useMemo(() => ({ state, dispatch }), [state])
   return <Ctx value={value}>{children}</Ctx>
 }

@@ -64,8 +64,12 @@ function skills(c: Ctx, rows: [string, string][]): true {
   if (!c.tty) return c.write(table(rows) + '\n'), true
   // on the screen, a long list goes on below, inside its own column and after a comma
   const lead = Math.max(...rows.map(([s]) => s.length)) + 3
-  const fits = new RegExp(`.{1,${Math.max(24, c.cols - lead - 1)}}(?:,(?= )|$)`, 'g')
-  const lines = rows.map(([s, used]) => s.padEnd(lead) + used.match(fits)!.map((l) => l.trim()).join('\n' + ' '.repeat(lead)))
+  const fold = (used: string) =>
+    used.split(/(?<=,) /).reduce<string[]>((lines, name) => {
+      const longer = `${lines.at(-1)} ${name}`
+      return lines.length && longer.length <= c.cols - lead ? [...lines.slice(0, -1), longer] : [...lines, name]
+    }, [])
+  const lines = rows.map(([s, used]) => s.padEnd(lead) + fold(used).join('\n' + ' '.repeat(lead)))
   c.write([paint('2', 'SKILL'.padEnd(lead) + 'USED IN'), ...lines].join('\n') + '\n')
   return true
 }

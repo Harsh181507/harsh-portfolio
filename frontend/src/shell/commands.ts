@@ -382,8 +382,13 @@ const HELP: [string, string][] = [
 ]
 const help = (c: Ctx) => {
   if (c.args.length) return man(c)
-  const b = (s: string) => (c.tty ? paint('1', s.padEnd(29)) : s.padEnd(29))
-  c.write(HELP.map(([use, about]) => `${b(use)}${about}\n`).join(''))
+  const b = (s: string) => (c.tty ? paint('1', s) : s)
+  if (c.tty && c.cols < 60) {
+    // a phone has no room for two columns, and no Tab key
+    c.write(HELP.map(([use, about]) => `${b(use)}\n  ${about}\n`).join(''))
+    return c.write('\nAlso here: find, head, tail, wc, sort, uniq, pwd, echo, date, cal, whoami, history, which and man.\n')
+  }
+  c.write(HELP.map(([use, about]) => `${b(use.padEnd(29))}${about}\n`).join(''))
   c.write('\nAlso here: find, head, tail, wc, sort, uniq, pwd, echo, date, cal, whoami,\nhistory, which and man. Pipes, &&, quotes and * work too.\nTab finishes a name, and the up arrow brings back earlier commands.\n')
 }
 

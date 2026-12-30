@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Icon, Place } from '../lib/files'
 import { useLikes } from '../lib/likes'
+import { usePhone } from '../lib/screen'
 import { useWindows } from '../lib/windows'
 import { Diagram } from '../ui/Diagram'
 import { diagram, diagrams, type Diagram as Spec } from '../ui/diagrams'
-import { Chart, Cross, Dash, Heart, Left, Phone, Photo, Plan, Plus, Right, Search, Server, SparkLine } from '../ui/icons'
-import { Group, Row, Sidebar, Tool } from '../ui/Mac'
-import { Window } from '../ui/Window'
+import { Chart, Dash, Heart, Left, Phone, Photo, Plan, Plus, Right, Search, Server, SparkLine } from '../ui/icons'
+import { Find, Group, Pill, Pills, Row, Sidebar, Tool } from '../ui/Mac'
+import { Lights, Window } from '../ui/Window'
 
 type Album = 'Library' | 'Favorites' | 'System Design' | 'In Numbers' | Spec['area']
 const LIBRARY: [Album, Icon][] = [['Library', Photo], ['Favorites', (p) => <Heart {...p} />]]
@@ -28,7 +29,7 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
 export function GalleryWindow() {
   return (
-    <Window id="gallery" label="Gallery" w={800} h="min(580px, 100vh - 193px)" className="!flex-row bg-[#2c2c36]/75 backdrop-blur-[40px] backdrop-saturate-150">
+    <Window id="gallery" label="Gallery" w={800} h={580} className="!flex-row bg-[#2c2c36]/75 backdrop-blur-[40px] backdrop-saturate-150 tall:backdrop-blur-none">
       <Gallery />
     </Window>
   )
@@ -36,8 +37,10 @@ export function GalleryWindow() {
 
 function Gallery() {
   const { dispatch } = useWindows()
+  const tall = usePhone() === 'tall'
   const [album, setAlbum] = useState<Album>('Library')
-  const [zoom, setZoom] = useState(2)
+  const [step, setZoom] = useState(2)
+  const zoom = tall ? 3 : step
   const [query, setQuery] = useState('')
   const [likes, like] = useLikes()
   const q = query.trim()
@@ -54,42 +57,34 @@ function Gallery() {
     list.map(([name, Glyph]) => <Row key={name} on={!q && album === name} onClick={choose(name)}><Glyph className="size-[15px] text-[#3b9dff]" />{name}</Row>)
   return (
     <>
-      <Sidebar id="gallery" label="Albums">
-        <Group title="Photos">{rows(LIBRARY)}</Group>
-        <Group title="Albums">{rows(ALBUMS)}</Group>
-      </Sidebar>
+      {!tall && (
+        <Sidebar id="gallery" label="Albums">
+          <Group title="Photos">{rows(LIBRARY)}</Group>
+          <Group title="Albums">{rows(ALBUMS)}</Group>
+        </Sidebar>
+      )}
 
       <div className="flex min-w-0 flex-1 flex-col bg-[#1b1b1d]">
-        <header data-bar className="flex h-[52px] shrink-0 cursor-grab items-center border-b border-black/50 bg-[#2b2b2e] pl-4 pr-3">
-          <div className="min-w-0 flex-1">
-            <h2 className="truncate text-[15px] font-bold leading-[18px] tracking-[-0.01em] text-white/90">{q ? 'Search' : album}</h2>
-            <p className="truncate text-[11px] leading-[14px] text-white/60">{count || 'No pictures'}</p>
+        <header data-bar className="relative flex h-[52px] shrink-0 cursor-grab items-center border-b border-black/50 bg-[#2b2b2e] pl-4 pr-3 tall:h-[52px] tall:border-0 tall:pl-3.5 tall:pr-1">
+          {tall && <Lights id="gallery" />}
+          <div className="min-w-0 flex-1 tall:ml-4">
+            <h2 className="truncate text-[15px] font-bold leading-[18px] tracking-[-0.01em] text-white/90 tall:text-[17px] tall:leading-5">{q ? 'Search' : album}</h2>
+            <p className="truncate text-[11px] leading-[14px] text-white/60 tall:text-[12px]">{count || 'No pictures'}</p>
           </div>
-          <div className="mr-3 flex items-center gap-0.5">
-            <Tool label="Smaller pictures" disabled={zoom === 0} onClick={() => setZoom(zoom - 1)}><Dash className="size-3.5" strokeWidth={2.2} /></Tool>
-            <input type="range" min={0} max={ZOOM.length - 1} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} aria-label="Picture size" aria-valuetext={`${ZOOM[zoom]} in a row`} className="slider w-[76px]" />
-            <Tool label="Bigger pictures" disabled={zoom === ZOOM.length - 1} onClick={() => setZoom(zoom + 1)}><Plus className="size-3.5" strokeWidth={2.2} /></Tool>
-          </div>
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2 top-[7px] size-3.5 text-white/55" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key !== 'Escape' || !query) return
-                e.stopPropagation()
-                setQuery('')
-              }}
-              aria-label="Search pictures"
-              placeholder="Search"
-              spellCheck={false}
-              className="h-7 w-[132px] rounded-[7px] border border-white/10 bg-black/25 pl-7 pr-6 text-[12px] text-white outline-none placeholder:text-white/50 focus:border-[#0a84ff] focus:ring-2 focus:ring-[#0a84ff]/40"
-            />
-            {query && (
-              <button type="button" aria-label="Clear search" onClick={() => setQuery('')} className="absolute right-1.5 top-1.5 grid size-4 place-items-center rounded-full bg-white/25 text-black/80 hover:bg-white/40"><Cross className="size-2.5" strokeWidth={3.4} /></button>
-            )}
-          </div>
+          {!tall && (
+            <div className="mr-3 flex items-center gap-0.5">
+              <Tool label="Smaller pictures" disabled={zoom === 0} onClick={() => setZoom(zoom - 1)}><Dash className="size-3.5" strokeWidth={2.2} /></Tool>
+              <input type="range" min={0} max={ZOOM.length - 1} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} aria-label="Picture size" aria-valuetext={`${ZOOM[zoom]} in a row`} className="slider w-[76px]" />
+              <Tool label="Bigger pictures" disabled={zoom === ZOOM.length - 1} onClick={() => setZoom(zoom + 1)}><Plus className="size-3.5" strokeWidth={2.2} /></Tool>
+            </div>
+          )}
+          <Find label="Search pictures" value={query} onChange={setQuery} />
         </header>
+        {tall && (
+          <Pills label="Albums">
+            {[...LIBRARY, ...ALBUMS].map(([name]) => <Pill key={name} on={!q && album === name} onClick={choose(name)}>{name}</Pill>)}
+          </Pills>
+        )}
 
         <div className="scroll flex-1 p-1 [overflow-anchor:none]">
           {plans.length + numbers.length === 0 ? (
@@ -104,6 +99,7 @@ function Gallery() {
                 <Tile
                   key={d.id}
                   hero={wall && i === 0}
+                  alone={ZOOM[zoom] === 2}
                   name={d.title}
                   bg={d.bg}
                   liked={likes.includes(d.id)}
@@ -118,7 +114,7 @@ function Gallery() {
               {numbers.map((n) => (
                 <Tile key={n.id} name={`${n.big} ${n.small}`} bg={n.bg} liked={likes.includes(n.id)} onOpen={() => dispatch({ type: 'open', id: 'finder', place: n.place, pick: n.pick })} onLike={() => like(n.id)} small={ZOOM[zoom] > 4}>
                   <span className="absolute inset-0 flex flex-col justify-end p-[7%] text-left">
-                    <b className={`font-bold leading-[1.1] tracking-[-0.03em] ${['text-[18px]', 'text-[25px]', 'text-[33px]', 'text-[46px]'][zoom]}`}>{n.big}</b>
+                    <b className={`font-bold leading-[1.1] tracking-[-0.03em] ${['text-[18px]', 'text-[25px]', 'text-[33px]', 'text-[46px] tall:text-[31px]'][zoom]}`}>{n.big}</b>
                     {zoom > 0 && <span className={`mt-1 text-white/85 ${zoom === 1 ? 'line-clamp-2 text-[10.5px] leading-[13px]' : 'text-[12px] leading-4'}`}>{n.small}</span>}
                   </span>
                 </Tile>
@@ -139,10 +135,11 @@ const Caption = ({ title, line, color }: { title: string; line?: string; color: 
   </span>
 )
 
-type TileProps = { name: string; hero?: boolean; small: boolean; bg: [string, string]; liked: boolean; onOpen: () => void; onLike: () => void; children: React.ReactNode }
-function Tile({ name, hero, small, bg, liked, onOpen, onLike, children }: TileProps) {
+/** The first picture is as high as the two rows next to it. `alone` means nothing is next to it. */
+type TileProps = { name: string; hero?: boolean; alone?: boolean; small: boolean; bg: [string, string]; liked: boolean; onOpen: () => void; onLike: () => void; children: React.ReactNode }
+function Tile({ name, hero, alone, small, bg, liked, onOpen, onLike, children }: TileProps) {
   return (
-    <li className={`group relative ${hero ? 'col-span-2 row-span-2' : 'aspect-[4/3]'}`}>
+    <li className={`group relative ${hero ? `col-span-2 row-span-2 ${alone ? 'aspect-[4/3]' : ''}` : 'aspect-[4/3]'}`}>
       <button type="button" onClick={onOpen} aria-label={`Show ${name}`} className="absolute inset-0 overflow-hidden rounded-[5px] outline-offset-[-3px] transition-[filter] hover:brightness-110" style={{ background: `linear-gradient(135deg, ${bg[0]}, ${bg[1]})` }}>
         {children}
       </button>
@@ -179,7 +176,7 @@ export function Viewer() {
   const show = (id: string | null) => dispatch({ type: 'picture', id })
   const step = (n: number) => show(diagrams[(at + n + diagrams.length) % diagrams.length].id)
   const liked = likes.includes(spec.id)
-  const side = 'absolute top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white/90 backdrop-blur-sm transition-colors hover:bg-white/25 max-md:hidden'
+  const side = 'absolute top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white/90 backdrop-blur-sm transition-colors hover:bg-white/25 tall:hidden'
   return (
     <div
       ref={box}
@@ -203,14 +200,14 @@ export function Viewer() {
         <button type="button" aria-label="Previous" onClick={() => step(-1)} className={`${side} left-4`}><Left className="size-5" /></button>
         <button type="button" aria-label="Next" onClick={() => step(1)} className={`${side} right-4`}><Right className="size-5" /></button>
         {/* a wide picture scrolls sideways on a phone, so its words stay readable */}
-        <div key={spec.id} className="scroll fade-in flex size-full items-center overflow-x-auto p-4 md:justify-center md:px-20 md:py-6">
-          <div className="m-auto shrink-0 rounded-2xl p-5 shadow-2xl max-md:w-[720px] md:p-[2.5vmin]" style={{ background: `linear-gradient(135deg, ${spec.bg[0]}, ${spec.bg[1]})` }}>
-            <Diagram spec={spec} view="whole" className="block h-auto w-full md:h-[calc(100vh-52px-76px-48px-5vmin)] md:max-h-[640px] md:w-auto md:max-w-[calc(100vw-160px-5vmin)]" />
+        <div key={spec.id} className="scroll fade-in flex size-full items-center justify-center overflow-x-auto px-20 py-6 tall:justify-start tall:p-4 side:px-16 side:py-2">
+          <div className="m-auto shrink-0 rounded-2xl p-[2.5vmin] shadow-2xl tall:w-[720px] tall:p-5" style={{ background: `linear-gradient(135deg, ${spec.bg[0]}, ${spec.bg[1]})` }}>
+            <Diagram spec={spec} view="whole" className="block h-[calc(var(--full)-52px-76px-48px-5vmin)] max-h-[640px] w-auto max-w-[calc(100vw-160px-5vmin)] tall:h-auto tall:max-h-none tall:w-full tall:max-w-none side:h-[calc(var(--full)-52px-16px-5vmin)] side:max-w-[calc(100vw-128px-5vmin)]" />
           </div>
         </div>
       </div>
 
-      <ul aria-label="All designs" className="flex h-[76px] shrink-0 items-center justify-center gap-1.5 border-t border-white/8 bg-white/4 px-3">
+      <ul aria-label="All designs" className="flex h-[76px] shrink-0 items-center justify-center gap-1.5 border-t border-white/8 bg-white/4 px-3 side:hidden">
         {diagrams.map((d) => (
           <li key={d.id}>
             <button

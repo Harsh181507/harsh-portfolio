@@ -1,5 +1,11 @@
 @import 'tailwindcss';
 
+/* lib/screen.ts writes these on <html>. A phone is `tall` or held `side`ways, and `short` when the keyboard is open too */
+@custom-variant phone (:root[data-phone] &);
+@custom-variant tall (:root[data-phone='tall'] &);
+@custom-variant side (:root[data-phone='side'] &);
+@custom-variant short (:root[data-short] &);
+
 /* The closest free relative of Apple's San Francisco, for visitors who aren't on a Mac */
 @font-face {
   font-family: 'Inter';
@@ -40,6 +46,7 @@
   html {
     color-scheme: dark;
     background: #1a1a1c;
+    overscroll-behavior: none;
   }
   body {
     margin: 0;
@@ -59,27 +66,102 @@
   }
 }
 
+/* ---------- the screen ---------- */
+:root {
+  /* the height that can be seen, and the height of the menu bar */
+  --full: 100vh;
+  --bar: 50px;
+}
+@supports (height: 1dvh) {
+  :root {
+    --full: 100dvh;
+  }
+}
+:root[data-phone] {
+  --bar: 40px;
+  /* the size of an app in the dock, the space under the dock (phones draw a line there), and both together */
+  --app: clamp(35px, 11vw, 46px);
+  --low: max(18px, env(safe-area-inset-bottom) + 8px);
+  --foot: calc(var(--app) + 18px + var(--low));
+  --font-ui: var(--font-win);
+}
+:root[data-phone='side'] {
+  --bar: 34px;
+  --app: 38px;
+  --low: 8px;
+}
+
+/* the headline is centred in the space next to the folders */
+.hello {
+  position: absolute;
+  left: round(calc(50vw + 75px), 1px);
+  top: round(calc(var(--full) / 2 - 11px), 1px);
+  translate: -50% -50%;
+}
+:root[data-phone] .hello {
+  position: static;
+  translate: none;
+  text-align: center;
+  touch-action: none;
+}
+
 /* ---------- windows ---------- */
 .win {
-  --half: calc(var(--w) / 2);
+  --wide: min(var(--w), 100vw - 16px);
+  --high: min(var(--h), var(--full) - 193px);
   position: absolute;
-  width: var(--w);
-  height: var(--h);
+  width: var(--wide);
+  height: var(--high);
   /* for browsers that don't have round() yet */
   left: calc(50vw + 40px);
   top: calc(50vh - 34px);
   /* centred in the space to the right of the first folder column, like the headline */
-  left: round(clamp(calc(var(--half) + 8px), calc(50vw + 75px), calc(100vw - var(--half) - 8px)), 1px);
+  left: round(clamp(var(--wide) / 2 + 8px, 50vw + 75px, 100vw - var(--wide) / 2 - 8px), 1px);
   /* the same height as the headline, but never under the menu bar or the dock */
-  top: round(max(58px + var(--h) / 2, min(50vh - 11px, 100vh - 131px - var(--h) / 2)), 1px);
+  top: round(max(58px + var(--high) / 2, min(var(--full) / 2 - 11px, var(--full) - 131px - var(--high) / 2)), 1px);
   translate: calc(-50% + var(--dx, 0px)) calc(-50% + var(--dy, 0px));
 }
 .win[data-max='true'] {
-  width: calc(100vw - 24px);
-  height: calc(100vh - 62px - 128px);
+  --wide: calc(100vw - 24px);
+  --high: calc(var(--full) - 62px - 128px);
   left: 50%;
-  top: calc(62px + (100vh - 62px - 128px) / 2);
+  top: calc(62px + var(--high) / 2);
   translate: -50% -50%;
+}
+/* a phone's window fills the room between the menu bar and the dock, and the green button also covers the dock */
+:root[data-phone] .win {
+  --room: calc(var(--full) - var(--bar) - var(--foot) - 12px);
+  --wide: min(var(--w), 100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  --high: min(var(--h) * 1.25, var(--room));
+  left: 50%;
+  top: calc(var(--bar) + 6px + var(--room) / 2);
+  translate: -50% calc(-50% + var(--dy, 0px));
+}
+:root[data-phone] .win[data-max='true'] {
+  --foot: max(6px, env(safe-area-inset-bottom));
+  --w: 100vw;
+  --high: var(--room);
+}
+/* no room for the dock either, so it makes way */
+:root[data-short] .win {
+  --foot: 0px;
+}
+:root[data-phone] .dock {
+  transition: translate 0.25s ease-out;
+}
+:root[data-phone] .dock[data-top='max'],
+:root[data-short] .dock[data-top] {
+  translate: -50% 200%;
+}
+/* held sideways with the keyboard open, there is only room for the line being typed */
+:root[data-short='very'] {
+  --bar: 0px;
+}
+:root[data-short='very'] :is(.menu, .win [data-bar]:not(:focus-within)) {
+  display: none;
+}
+[data-bar] {
+  touch-action: none;
 }
 .win[data-phase='open'] {
   animation: win-in 0.38s var(--ease-pop);
@@ -190,13 +272,13 @@
     translate: 0 -2px;
   }
 }
-@keyframes sheet {
-  from {
-    translate: 0 100%;
-  }
-}
-.sheet {
-  animation: sheet 0.32s cubic-bezier(0.2, 0.9, 0.3, 1);
+/* a row that scrolls sideways, and fades out where it goes on */
+.row {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, transparent, #000 12px calc(100% - 12px), transparent);
 }
 @keyframes rise {
   from {
@@ -212,6 +294,16 @@
   transition:
     transform 0.25s ease-out,
     font-weight 0.25s ease-out;
+}
+/* there is no mouse on a phone, so the letters jump once by themselves */
+:root[data-phone] .letter {
+  animation: hop 0.55s calc(0.5s + var(--i) * 70ms) ease-out;
+}
+@keyframes hop {
+  45% {
+    font-weight: 900;
+    transform: translateY(-9px) scale(1.25);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,

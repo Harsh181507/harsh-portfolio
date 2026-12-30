@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { TAGS, type Action, type FolderId, type Item } from '../lib/files'
+import { usePhone } from '../lib/screen'
 import { useWindows } from '../lib/windows'
 import { Diagram } from '../ui/Diagram'
 import { diagram } from '../ui/diagrams'
@@ -7,14 +8,15 @@ import { FileIcon } from '../ui/FileIcon'
 import { Folder } from '../ui/icons'
 import { Initials } from '../ui/Initials'
 
-/** Everything about one file. The right side of the Finder window, and a sheet on phones. */
-export function Preview({ item, big = false, onFolder }: { item: Item; big?: boolean; onFolder?: (id: FolderId) => void }) {
+/** Everything about one file. The right side of the Finder window, and most of it on a phone. */
+export function Preview({ item, onFolder }: { item: Item; onFolder: (id: FolderId) => void }) {
   const { dispatch } = useWindows()
+  const tall = usePhone() === 'tall'
   const spec = item.picture ? diagram(item.picture) : undefined
   const enlarge = (id: string) => dispatch({ type: 'picture', id })
   const list = item.folder === 'education' ? 'Coursework' : item.folder === 'experience' ? 'Worked with' : 'Built with'
   return (
-    <div className={`flex min-h-0 flex-1 flex-col ${big ? 'text-[14px]' : 'text-[12px]'}`}>
+    <div className={`flex min-h-0 flex-1 flex-col ${tall ? 'text-[15px]' : 'text-[12px]'}`}>
       <div key={item.id} className="scroll fade flex-1 select-text px-4 pb-6 pt-4">
         {spec ? (
           <button
@@ -26,13 +28,18 @@ export function Preview({ item, big = false, onFolder }: { item: Item; big?: boo
           >
             <Diagram spec={spec} view="close" className="aspect-[16/9] w-full transition-transform duration-300 group-hover:scale-105" />
           </button>
-        ) : (
+        ) : !tall && (
           <div className="flex justify-center pb-1 pt-2">
             {item.id === 'about' ? <Initials className="size-[84px] text-[29px]" /> : <FileIcon item={item} size={88} />}
           </div>
         )}
-        <h3 className="mt-3 text-[1.3em] font-semibold leading-[1.3] tracking-[-0.01em] text-white/95">{item.title}</h3>
-        <p className="mt-0.5 leading-[1.45] text-white/60">{item.line}</p>
+        <div className="mt-3 tall:flex tall:items-center tall:gap-3.5">
+          {tall && !spec && (item.id === 'about' ? <Initials className="size-16 text-[22px]" /> : <FileIcon item={item} size={60} />)}
+          <div className="min-w-0">
+            <h3 className="text-[1.3em] font-semibold leading-[1.3] tracking-[-0.01em] text-white/95">{item.title}</h3>
+            <p className="mt-0.5 leading-[1.45] text-white/60">{item.line}</p>
+          </div>
+        </div>
         {item.text && <p className="mt-2.5 leading-[1.6] text-white/80">{item.text}</p>}
         {item.points.length > 0 && (
           <Part title={item.opens ? 'Inside' : 'Highlights'}>
@@ -68,10 +75,10 @@ export function Preview({ item, big = false, onFolder }: { item: Item; big?: boo
           </Part>
         )}
       </div>
-      {(item.actions.length > 0 || (item.opens && onFolder)) && (
-        <div className="flex shrink-0 justify-around gap-1 border-t border-white/8 px-2 py-2">
+      {(item.actions.length > 0 || item.opens) && (
+        <div className="flex shrink-0 justify-around gap-1 border-t border-white/8 px-2 py-2 tall:bg-[#2b2b2e] tall:pb-2.5">
           {item.actions.map((a) => <Quick key={a.label} action={a} onPicture={enlarge} />)}
-          {item.opens && onFolder && <Quick action={{ label: 'Open folder', icon: Folder }} onPicture={() => onFolder(item.opens!)} />}
+          {item.opens && <Quick action={{ label: 'Open folder', icon: Folder }} onPicture={() => onFolder(item.opens!)} />}
         </div>
       )}
     </div>
@@ -94,10 +101,10 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 
 /** One of the round buttons at the bottom, like Finder's quick actions. */
 function Quick({ action: { label, icon: Icon, href, picture, save }, onPicture }: { action: Action; onPicture: (id: string) => void }) {
-  const look = 'group flex min-w-[46px] flex-col items-center gap-1 rounded-lg px-1 py-0.5 text-[10.5px] leading-[14px] text-white/75 hover:text-white'
+  const look = 'group flex min-w-[46px] flex-col items-center gap-1 rounded-lg px-1 py-0.5 text-[10.5px] leading-[14px] text-white/75 hover:text-white tall:min-w-0 tall:flex-1 tall:text-[11.5px] tall:font-medium tall:text-white/85 tall:active:opacity-60'
   const inside = (
     <>
-      <span className="grid size-7 place-items-center rounded-full bg-white/12 transition-colors group-hover:bg-[#0a84ff]"><Icon className="size-3.5" /></span>
+      <span className="grid size-7 place-items-center rounded-full bg-white/12 transition-colors group-hover:bg-[#0a84ff] tall:size-10 tall:bg-[#0a6ce0]"><Icon className="size-3.5 tall:size-[18px]" /></span>
       {label}
     </>
   )

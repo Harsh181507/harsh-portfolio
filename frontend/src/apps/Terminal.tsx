@@ -1,5 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { answer, problem } from '../lib/chat'
+import { STACK } from '../lib/files'
+import { usePhone } from '../lib/screen'
 import { useWindows } from '../lib/windows'
 import { columns, paint, stamp, type Act, type Shell } from '../shell/commands'
 import { complete, here, promptOf, run, spans, start, type Options, type Span } from '../shell/shell'
@@ -13,18 +15,20 @@ const LINE = 18
 /** The AI marks important words with two stars. The Terminal shows them bold. */
 const bold = (text: string) => text.replace(/\*\*(.+?)\*\*/g, (_, words: string) => paint('1', words))
 const FIRST = 'cat "Tech Stack.txt"'
+/** What a phone offers as buttons, because typing there is slow. */
+const TAPS = [...STACK.map(([area]) => area), 'Kafka', 'RAG Engine', 'Projects', 'help', 'clear']
 let opened = new Date()
 
 /** A new session shows when the last one began, and the tech stack straight away. */
-function begin(): { sh: Shell; blocks: Block[] } {
+function begin(phone: boolean): { sh: Shell; blocks: Block[] } {
   const first = run(FIRST, start(), { cols: 80, now: new Date() })
-  const hello = `Last login: ${stamp(opened)} on ttys000\n${paint('2', 'Type any name below, like Backend or Kafka, or type help for all commands.')}\n`
+  const hello = `Last login: ${stamp(opened)} on ttys000\n${paint('2', phone ? 'Tap a name at the bottom, or tap here to type your own command.' : 'Type any name below, like Backend or Kafka, or type help for all commands.')}\n`
   return { sh: first.sh, blocks: [{ id: 1, prompt: '', out: hello }, { id: 2, prompt: promptOf(start()), line: FIRST, out: first.out }] }
 }
 
 export function TerminalWindow() {
   return (
-    <Window id="terminal" label="Terminal" w={652} h="min(476px, 100vh - 193px)" className="!rounded-[10px] bg-[#1e1e1e]/95 !shadow-[0_24px_60px_rgb(0_0_0/0.55)] backdrop-blur-2xl">
+    <Window id="terminal" label="Terminal" w={652} h={476} className="!rounded-[10px] bg-[#1e1e1e]/95 !shadow-[0_24px_60px_rgb(0_0_0/0.55)] backdrop-blur-2xl phone:bg-[#1e1e1e] phone:backdrop-blur-none">
       <Session />
     </Window>
   )
@@ -33,7 +37,8 @@ export function TerminalWindow() {
 function Session() {
   const { state, dispatch } = useWindows()
   const win = state.wins.terminal
-  const [{ sh, blocks }, set] = useState(begin)
+  const phone = usePhone() !== null
+  const [{ sh, blocks }, set] = useState(() => begin(phone))
   const [text, setText] = useState('')
   const [[from, to], setSel] = useState([0, 0])
   const [focused, setFocused] = useState(false)
@@ -109,11 +114,11 @@ function Session() {
     else dispatch({ type: 'open', id: 'finder', ...a.open })
   }
 
-  const enter = () => {
+  const enter = (line = text) => {
     if (busy) return
-    const r = run(text, sh, { cols, now: new Date() })
+    const r = run(line, sh, { cols, now: new Date() })
     const id = (blocks.at(-1)?.id ?? 0) + 1
-    const block: Block = r.cleared ? { id, prompt: '', out: r.out } : { id, prompt: promptOf(sh), line: text, out: r.out }
+    const block: Block = r.cleared ? { id, prompt: '', out: r.out } : { id, prompt: promptOf(sh), line, out: r.out }
     set({ sh: r.sh, blocks: [...(r.cleared ? [] : blocks), block].slice(-300) })
     past.current = null
     edit('')
@@ -184,11 +189,11 @@ function Session() {
   const folder = here(sh.cwd)
   return (
     <>
-      <header data-bar className="relative flex h-7 shrink-0 cursor-grab items-center border-b border-black/60 bg-[#38383a] px-2.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]">
+      <header data-bar className="relative flex h-7 shrink-0 cursor-grab items-center border-b border-black/60 bg-[#38383a] px-2.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] phone:h-11 phone:px-3.5">
         <Lights id="terminal" />
-        <h2 className="pointer-events-none absolute inset-x-20 flex items-center justify-center gap-1.5 truncate text-[13px] font-semibold leading-7 text-white/75">
+        <h2 className="pointer-events-none absolute inset-x-20 flex items-center justify-center gap-1.5 text-[13px] font-semibold leading-7 text-white/75 phone:left-[88px] phone:right-3">
           <img src="/icons/folder.svg" alt="" className="size-4" />
-          {folder === '~' ? USER : folder} — {busy ? 'ask' : '-zsh'} — {cols}×{rows}
+          <span className="phone:truncate">{folder === '~' ? USER : folder} — {busy ? 'ask' : '-zsh'} — {cols}×{rows}</span>
         </h2>
       </header>
       <div
@@ -198,11 +203,11 @@ function Session() {
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < LINE * 2
         }}
         onClick={() => !getSelection()?.toString() && input.current?.focus({ preventScroll: true })}
-        className="scroll relative min-h-0 flex-1 cursor-text select-text whitespace-pre-wrap px-1.5 pb-1.5 pt-1 font-mono text-[13px] leading-[18px] text-[#ececec] [font-variant-ligatures:none] [overflow-wrap:anywhere] [scrollbar-gutter:stable]"
+        className="scroll relative min-h-0 flex-1 cursor-text select-text whitespace-pre-wrap px-1.5 pb-1.5 pt-1 font-mono text-[13px] leading-[18px] text-[#ececec] [font-variant-ligatures:none] [overflow-wrap:anywhere] [scrollbar-gutter:stable] phone:px-2.5 phone:pt-2 phone:text-[12px]"
       >
         <span aria-hidden className="absolute h-0 w-0 overflow-hidden"><span ref={probe} className="inline-block whitespace-nowrap">{'0'.repeat(100)}</span></span>
         <div role="log" aria-label="Terminal output">
-          {blocks.map((b) => <Past key={b.id} b={b} />)}
+          {blocks.map((b) => <Past key={b.id} b={b} tidy={phone} />)}
         </div>
         <div className="relative">
           {busy ? <Cursor on={focused} /> : (
@@ -231,11 +236,33 @@ function Session() {
             autoCorrect="off"
             spellCheck={false}
             enterKeyHint="go"
-            className="pointer-events-none absolute bottom-0 left-0 h-[18px] w-full opacity-0"
+            className="pointer-events-none absolute bottom-0 left-0 h-[18px] w-full text-[16px] opacity-0"
           />
         </div>
         {menu && !busy && <Choices menu={menu} cols={cols} />}
       </div>
+      {phone && (
+        <div role="group" aria-label="Commands to tap" className="shrink-0 border-t border-black/60 bg-[#2b2b2d] py-2">
+          <div className="row gap-1.5 px-2.5">
+            {TAPS.map((t) => (
+              <button
+                key={t}
+                type="button"
+                disabled={busy}
+                // keeps the keyboard as it is, open or closed
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  stick.current = true
+                  enter(t)
+                }}
+                className="h-9 shrink-0 rounded-[8px] bg-white/10 px-3 font-mono text-[13px] text-white/90 active:bg-white/25 disabled:opacity-50"
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </>
   )
 }
@@ -247,8 +274,9 @@ function useSize(box: RefObject<HTMLDivElement | null>, probe: RefObject<HTMLSpa
     const measure = () => {
       const [el, letter] = [box.current, (probe.current?.offsetWidth ?? 0) / 100]
       if (!el?.clientWidth || !letter) return // hidden
-      const cols = Math.max(20, Math.floor((el.clientWidth - 12) / letter))
-      const rows = Math.max(1, Math.floor((el.clientHeight - 10) / LINE))
+      const { paddingLeft, paddingRight, paddingTop, paddingBottom } = getComputedStyle(el)
+      const cols = Math.max(20, Math.floor((el.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight)) / letter))
+      const rows = Math.max(1, Math.floor((el.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom)) / LINE))
       setSize((s) => (s.cols === cols && s.rows === rows ? s : { cols, rows }))
     }
     const watch = new ResizeObserver(measure)
@@ -263,13 +291,17 @@ function Cursor({ on, children }: { on: boolean; children?: string }) {
   return <span className={on ? 'blink bg-[#b4b4b4] text-[#1e1e1e]' : 'outline-1 -outline-offset-1 outline-[#9a9a9a]'}>{children || ' '}</span>
 }
 
-const Past = memo(function Past({ b }: { b: Block }) {
+/** Where the last column of a table starts, so a long line can go on below it. */
+const column = (row: string) => /^(?:\S+(?: \S+)*)? {2,}(?=\S)/.exec(row.replace(/\x1b\[[\d;]*m/g, ''))?.[0].length ?? 0
+
+/** `tidy` keeps long lines in their own column, for the narrow window of a phone. */
+const Past = memo(function Past({ b, tidy }: { b: Block; tidy?: boolean }) {
   return (
     <>
       {b.line !== undefined && <div>{b.prompt}{b.line}</div>}
       {b.out && b.out.replace(/\n$/, '').split('\n').map((row, i) => (
         // lists keep their second line under the first word
-        <div key={i} className={/^[-•] /.test(row) ? 'pl-[2ch] -indent-[2ch]' : undefined}>{row ? <Row pieces={spans(row)} /> : ' '}</div>
+        <div key={i} className={/^[-•] /.test(row) ? 'pl-[2ch] -indent-[2ch]' : undefined} style={tidy && column(row) ? { paddingLeft: `${column(row)}ch`, textIndent: `-${column(row)}ch` } : undefined}>{row ? <Row pieces={spans(row)} /> : ' '}</div>
       ))}
     </>
   )

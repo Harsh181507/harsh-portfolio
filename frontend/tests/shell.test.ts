@@ -121,6 +121,11 @@ describe('names typed on their own', () => {
     expect(Math.max(...text('Backend').split('\n').map((r) => r.length))).toBeLessThanOrEqual(80)
     expect(text('rest')).toMatch(/\n {12}Patient Management\n$/)
   })
+  it('never cuts a name, however narrow the window is', () => {
+    const plain = (cols: number, line: string) => run(line, start(), { ...env, cols }).out.replace(/\x1b\[[\d;]*m/g, '').replace(/\s+/g, ' ')
+    for (const [area] of STACK) for (const cols of [20, 39, 44, 60]) expect(plain(cols, area), `${area} ${cols}`).toBe(plain(500, area))
+    expect(plain(44, 'help')).toContain('cat "About Me.txt" show what is in a file')
+  })
   it('shows files, folders and projects', () => {
     expect(text('about')).toBe(text('cat "About Me.txt"'))
     expect(text('fin tradify')).toBe(text('cat "Experience/Fin Tradify"'))

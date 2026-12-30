@@ -4,6 +4,7 @@ import { NUMBERS } from '../src/apps/Gallery'
 import { asHistory, type Match, type Msg } from '../src/lib/chat'
 import { find, inside, items, STACK, TAGS } from '../src/lib/files'
 import { profile } from '../src/lib/profile'
+import { phoneOf } from '../src/lib/screen'
 import { looksLikeJob, pieces } from '../src/lib/text'
 import { front, initial, reduce, type Action } from '../src/lib/windows'
 import { diagram, diagrams } from '../src/ui/diagrams'
@@ -36,6 +37,26 @@ describe('windows', () => {
     expect(reduce(there, { type: 'open', id: 'finder' }).go).toBe(there.go)
     const closed = [{ type: 'close', id: 'finder' }, { type: 'done', id: 'finder' }, { type: 'open', id: 'finder' }] as Action[]
     expect(closed.reduce(reduce, there).go).toBeNull()
+  })
+})
+
+describe('phones', () => {
+  it('knows a phone, however it is held', () => {
+    expect(phoneOf(360, 719, 360)).toBe('tall')
+    expect(phoneOf(360, 400, 360)).toBe('tall') // with its keyboard open
+    expect(phoneOf(800, 304, 360)).toBe('side')
+  })
+  it('leaves tablets and computers alone', () => {
+    expect(phoneOf(768, 1024, 768)).toBeNull()
+    expect(phoneOf(1280, 420, 720)).toBeNull() // a low window
+  })
+  it('goes back one thing at a time: the picture, then the window in front', () => {
+    const two = run({ type: 'open', id: 'gallery' }, { type: 'open', id: 'finder' }, { type: 'picture', id: 'rag-engine' })
+    const [one, none, home] = [1, 2, 3].map((n) => Array<Action>(n).fill({ type: 'back' }).reduce(reduce, two))
+    expect([one.picture, front(one)]).toEqual([null, 'finder'])
+    expect(front(none)).toBe('gallery')
+    expect(front(home)).toBeUndefined()
+    expect(reduce(home, { type: 'back' })).toBe(home)
   })
 })
 

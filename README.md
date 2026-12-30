@@ -20,9 +20,11 @@ My portfolio, built like a small Mac desktop. Inside it is an AI version of me t
 | **Terminal** | **Gallery** |
 | ![Typing Backend lists my backend skills](docs/terminal.jpg) | ![System designs of my projects](docs/gallery.jpg) |
 
-On a phone it becomes a simple page with the same content and the same chat:
+On a phone it is the same desktop, laid out for a small screen and for fingers. A window fills the space above the dock, the Terminal has buttons for its commands, and going back closes the window in front instead of leaving the site.
 
-<img src="docs/phone.jpg" alt="The phone version" width="240">
+| Home | A project | Ask Me |
+| --- | --- | --- |
+| <img src="docs/phone.jpg" alt="The desktop on a phone" width="240"> | <img src="docs/phone-project.jpg" alt="A project in Finder on a phone" width="240"> | <img src="docs/phone-ask.jpg" alt="The chat on a phone" width="240"> |
 
 ## How it works
 
@@ -133,9 +135,9 @@ backend/
   app/main.py         the API
   tests/
 frontend/
-  src/apps/           one file for each window, and the phone page
+  src/apps/           the desktop, and one file for each window
   src/shell/          the Terminal's commands
-  src/lib/            profile, files, chat, windows
+  src/lib/            profile, files, chat, windows, phone screens
   src/ui/             shared parts, icons and diagrams
   public/             resume, wallpaper, icons
   tests/
