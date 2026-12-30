@@ -31,7 +31,7 @@ On a phone it is the same desktop, laid out for a small screen and for fingers. 
 ```mermaid
 flowchart LR
     V([Visitor]) --> S["Site<br/>React on Vercel"]
-    S -->|question or job description| A["API<br/>FastAPI on Render"]
+    S -->|question or job description| A["API<br/>FastAPI on Vercel"]
     A -->|rules, resume facts, chat so far| G["Groq<br/>language model"]
     G -->|answer, word by word| A
     P[("profile.json")] --> S
@@ -51,7 +51,7 @@ flowchart LR
 | Site | React 19, TypeScript, Vite, Tailwind CSS |
 | API | Python, FastAPI, Pydantic, Groq |
 | Tests | Vitest, pytest |
-| Hosting | Vercel for the site, Render for the API |
+| Hosting | Vercel, for the site and the API |
 
 ## Run it on your computer
 
@@ -85,19 +85,17 @@ Open http://localhost:5173.
 
 ## Settings
 
-| Name | Where | What it is |
-| --- | --- | --- |
-| `GROQ_API_KEY` | API | Your Groq key. The only one you need on your computer |
-| `ALLOWED_ORIGINS` | API | The address of the site that may use the API. Default: `http://localhost:5173` |
-| `GROQ_MODELS` | API | Models to try, in order, separated by commas |
-| `RATE_LIMIT_PER_MINUTE` | API | Questions one visitor may ask in a minute. Default: 20 |
-| `VITE_API_URL` | Site | The address of the API. Only needed online |
+| Name | What it is |
+| --- | --- |
+| `GROQ_API_KEY` | Your Groq key. The only one you need |
+| `GROQ_MODELS` | Models to try, in order, separated by commas |
+| `RATE_LIMIT_PER_MINUTE` | Questions one visitor may ask in a minute. Default: 20 |
 
 ## API
 
 | Request | Body | Answer |
 | --- | --- | --- |
-| `GET /api/health` | | Whether the API is awake and has a key |
+| `GET /api/health` | | Whether the API is running and has a key |
 | `POST /api/chat` | `{"message": "...", "history": []}` | The answer as plain text, while it is written |
 | `POST /api/match` | `{"job_description": "..."}` | Score, verdict, strengths and each requirement as JSON |
 
@@ -112,16 +110,12 @@ cd backend && python tests/live_check.py  # asks the real AI a few questions, us
 ## Put it online
 
 1. Push this folder to a GitHub repository.
-2. **API:** on [Render](https://dashboard.render.com), choose New, then Blueprint, and pick the repository. `render.yaml` sets everything up. It asks for two values:
-   - `GROQ_API_KEY`: your key
-   - `ALLOWED_ORIGINS`: the address of your site, for example `https://your-site.vercel.app`
-3. **Site:** on [Vercel](https://vercel.com/new), import the same repository and keep the root folder as it is. `vercel.json` does the rest. Add one environment variable before you deploy:
-   - `VITE_API_URL`: the address Render gave you, for example `https://your-api.onrender.com`
-4. If Vercel gives you a different address than the one from step 2, change `ALLOWED_ORIGINS` on Render.
+2. On [Vercel](https://vercel.com/new), import the repository and keep the root folder as it is. `vercel.json` sets up the site and the API together, at one address.
+3. Add one environment variable before you deploy: `GROQ_API_KEY`, with your key.
 
 Good to know about the free plans:
 
-- Render puts the API to sleep after 15 minutes without visitors. The site wakes it up as soon as someone opens it, but the first answer can take up to a minute.
+- Vercel stops the API when nobody uses it. The site starts it again as soon as someone opens the page, which takes a few seconds at most.
 - A free Groq key allows 100 requests a day and 8,000 tokens a minute for each model. With three models that is about 300 answers a day and 8 a minute, for all visitors together.
 
 ## Project structure
@@ -142,8 +136,7 @@ frontend/
   public/             resume, wallpaper, icons
   tests/
 docs/                 screenshots
-render.yaml           settings for Render
-vercel.json           settings for Vercel
+vercel.json           settings for Vercel, for both parts
 ```
 
 ## Change the content

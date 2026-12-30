@@ -1,5 +1,7 @@
 """Runs without the internet: Groq is replaced by a fake that records what it was asked."""
 import json
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 from types import SimpleNamespace as NS
 
 import httpx
@@ -147,6 +149,39 @@ def test_other_websites_cannot_use_the_api():
     asks = {"origin": "https://other.example", "access-control-request-method": "POST", "access-control-request-headers": "content-type"}
     r = TestClient(main.app).options("/api/chat", headers=asks)
     assert r.status_code == 405 and "access-control-allow-origin" not in r.headers
+
+
+def test_every_question_gets_a_fresh_connection(monkeypatch):
+    """Vercel pauses an idle server, so a connection kept from the last question may be dead by the next one."""
+    callers = []
+
+    class Answer(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers["content-length"]))
+            callers.append(self.client_address)
+            self.send_response(200)
+            self.send_header("content-type", "text/event-stream")
+            self.send_header("content-length", "14")
+            self.end_headers()
+            self.wfile.write(b"data: [DONE]\n\n")
+
+        def log_message(self, *_):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Answer)
+    Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setenv("GROQ_API_KEY", "x")
+    monkeypatch.setenv("GROQ_BASE_URL", f"http://127.0.0.1:{server.server_port}")
+    monkeypatch.setattr(main, "_client", None)
+    try:
+        with TestClient(main.app) as client:
+            assert [client.post("/api/chat", json={"message": q}).status_code for q in ("one", "two")] == [200, 200]
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert len(set(callers)) == 2
 
 
 def test_rate_limit_per_visitor():

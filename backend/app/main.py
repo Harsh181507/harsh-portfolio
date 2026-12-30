@@ -69,7 +69,9 @@ def groq_client() -> AsyncGroq:
         if not groq_key():
             log.error("GROQ_API_KEY is not set")
             raise HTTPException(503, DOWN)
-        _client = AsyncGroq(api_key=groq_key(), timeout=30, max_retries=0)
+        # Vercel pauses an idle server. A connection kept open since the last question would be dead by the next one.
+        fresh = {"Connection": "close"}
+        _client = AsyncGroq(api_key=groq_key(), timeout=30, max_retries=0, default_headers=fresh)
     return _client
 
 
