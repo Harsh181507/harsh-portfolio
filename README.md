@@ -2,6 +2,8 @@
 
 My portfolio, built like a small Mac desktop. Inside it is an AI version of me that answers questions about my work. It only uses facts from my resume, and it says so when something isn't there.
 
+**Live site: [kumar-harsh-raj.vercel.app](https://kumar-harsh-raj.vercel.app)**
+
 ![The desktop with Finder open](docs/desktop.jpg)
 
 ## What it does
@@ -110,9 +112,9 @@ cd backend && python tests/live_check.py  # asks the real AI a few questions, us
 1. Push this folder to a GitHub repository.
 2. **API:** on [Render](https://dashboard.render.com), choose New, then Blueprint, and pick the repository. `render.yaml` sets everything up. It asks for two values:
    - `GROQ_API_KEY`: your key
-   - `ALLOWED_ORIGINS`: the address of your site, for example `https://harsh-portfolio.vercel.app`
+   - `ALLOWED_ORIGINS`: the address of your site, for example `https://your-site.vercel.app`
 3. **Site:** on [Vercel](https://vercel.com/new), import the same repository and keep the root folder as it is. `vercel.json` does the rest. Add one environment variable before you deploy:
-   - `VITE_API_URL`: the address Render gave you, for example `https://harsh-portfolio-api.onrender.com`
+   - `VITE_API_URL`: the address Render gave you, for example `https://your-api.onrender.com`
 4. If Vercel gives you a different address than the one from step 2, change `ALLOWED_ORIGINS` on Render.
 
 Good to know about the free plans:

@@ -15,5 +15,5 @@ services:
       # Render asks for these two when you create it. They are never stored in this repository
       - key: GROQ_API_KEY
         sync: false
-      - key: ALLOWED_ORIGINS # the address of the site, like https://harsh-portfolio.vercel.app
+      - key: ALLOWED_ORIGINS # the address of the site, like https://your-site.vercel.app
         sync: false
