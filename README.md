@@ -89,7 +89,7 @@ Open http://localhost:5173.
 | --- | --- |
 | `GROQ_API_KEY` | Your Groq key. The only one you need |
 | `GROQ_MODELS` | Models to try, in order, separated by commas |
-| `RATE_LIMIT_PER_MINUTE` | Questions one visitor may ask in a minute. Default: 20 |
+| `RATE_LIMIT_PER_MINUTE` | Questions one visitor may ask in a minute, counted by each running copy of the API. Default: 20 |
 
 ## API
 
