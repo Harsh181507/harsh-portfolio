@@ -1,0 +1,136 @@
+{
+  "name": "Kumar Harsh Raj",
+  "short_name": "Harsh",
+  "headline": "Backend and Android Developer",
+  "location": "Amaravati, Andhra Pradesh, India",
+  "summary": "Final-year computer science student at VIT-AP who builds Android apps and the backends behind them. Interned as an SDE at Fin Tradify, and works with Spring Boot, FastAPI, Kotlin and RAG systems.",
+  "open_to": "Internships in software development, backend, Android and AI",
+  "contact": {
+    "email": "dev.kumarharshraj@gmail.com",
+    "linkedin": "https://linkedin.com/in/kumar-harsh-raj",
+    "github": "https://github.com/Harsh181507",
+    "leetcode": "https://leetcode.com/u/Harsh_01815"
+  },
+  "education": [
+    {
+      "id": "vit-ap",
+      "school": "Vellore Institute of Technology, AP (VIT-AP)",
+      "degree": "B.Tech, Computer Science and Engineering",
+      "cgpa": "8.11/10",
+      "expected_graduation": "June 2027",
+      "location": "Amaravati, Andhra Pradesh",
+      "coursework": ["Data Structures & Algorithms", "OOP", "Operating Systems", "DBMS", "Computer Networks"]
+    }
+  ],
+  "experience": [
+    {
+      "id": "fin-tradify",
+      "company": "Fin Tradify",
+      "role": "SDE Intern",
+      "type": "Internship",
+      "period": "June 2025 to January 2026",
+      "location": "Noida, Uttar Pradesh",
+      "facts": [
+        "Built and maintained 2 production Android apps and reusable Android libraries, live on the Google Play Store.",
+        "Built 12 reusable UI screens with Jetpack Compose, MVVM, ViewModels, Navigation Components and Material Design.",
+        "Integrated 18 REST API endpoints with Retrofit, Gson, Kotlin Coroutines and Flow, improving backend response time by about 18%.",
+        "Built an offline-first architecture with Room, which cut network calls.",
+        "Reduced production crashes by about 15% by debugging with Crashlytics, Sentry and LeakCanary.",
+        "Worked in an Agile team with Git workflows and code reviews."
+      ],
+      "stack": ["Kotlin", "Android SDK", "Jetpack Compose", "MVVM", "Retrofit", "Room", "Coroutines", "Flow", "Firebase", "REST APIs", "Git", "Code Reviews", "Agile", "Debugging", "Material Design"]
+    },
+    {
+      "id": "csi-lead",
+      "company": "CSI VIT-AP",
+      "role": "Lead, CSI Development Team",
+      "type": "Student chapter",
+      "period": null,
+      "location": "Amaravati, Andhra Pradesh",
+      "facts": ["Led technical initiatives and mentored student developers at CSI VIT-AP."],
+      "stack": []
+    }
+  ],
+  "projects": [
+    {
+      "id": "rag-engine",
+      "name": "RAG Engine",
+      "full_name": "Multi-Tenant RAG & Hybrid Retrieval System",
+      "summary": "A search engine that answers questions from your own documents. It combines vector and keyword search, then streams an answer from Llama 3.3 70B.",
+      "area": "AI",
+      "repos": { "GitHub": "https://github.com/Harsh181507/ai-search-engine" },
+      "facts": [
+        "Full-stack RAG search engine with 9 REST APIs, built with FastAPI, React and TypeScript.",
+        "Hybrid retrieval: Qdrant vector search plus BM25, fused with Reciprocal Rank Fusion, then cross-encoder reranking.",
+        "Cut query latency by 50%, from 1200 ms to 600 ms, by running LLM query rewriting in parallel.",
+        "Streams Llama 3.3 70B answers through FastAPI, with Redis caching (1-hour TTL).",
+        "Intent routing and agentic sub-query planning across 19 service modules, with 6-turn conversation memory.",
+        "API-key auth, workspace isolation between tenants, and rate limiting at 30 requests per minute.",
+        "Evaluation framework tracking Recall@k, MRR and answer faithfulness on 20 ground-truth queries, plus 8 pytest API tests."
+      ],
+      "stack": ["Python", "FastAPI", "TypeScript", "React", "RAG", "LLMs", "Vector Databases (Qdrant)", "Embeddings", "Hybrid Search", "BM25", "Reranking", "Redis", "Docker", "pytest", "REST APIs", "Unit Testing"]
+    },
+    {
+      "id": "csi-events",
+      "name": "CSI Events",
+      "full_name": "CSI Events, Club Event Management Platform",
+      "summary": "The event platform the CSI chapter at VIT-AP uses today. Organizers, judges, students and volunteers each get their own dashboard.",
+      "area": "Backend",
+      "repos": { "GitHub": "https://github.com/Harsh181507/csieventmangement" },
+      "facts": [
+        "Role-based event management system in active use by the CSI VIT-AP chapter, for 4 user roles: Organizer, Judge, Student and Volunteer.",
+        "30+ REST API endpoints across 13 controllers and 10 JPA entities, covering events, teams, judging and leaderboards.",
+        "Role-based access control with Spring Security and JWT.",
+        "Backed by PostgreSQL and Hibernate, containerized with Docker and deployed on Render."
+      ],
+      "stack": ["Java", "Spring Boot", "Spring Security", "JWT", "PostgreSQL", "SQL", "Hibernate", "Docker", "REST APIs", "Render"]
+    },
+    {
+      "id": "csi-events-app",
+      "name": "CSI Events App",
+      "full_name": "CSI Events, native Android client",
+      "summary": "The native Android app for CSI Events, written in Kotlin with Jetpack Compose and clean architecture.",
+      "area": "Android",
+      "repos": { "GitHub": "https://github.com/Harsh181507/CSIeventsApp" },
+      "facts": [
+        "Native Android client for the CSI Events platform, built with Jetpack Compose and MVVM.",
+        "Clean architecture with domain, data and presentation layers.",
+        "Hilt for dependency injection, Retrofit and Gson for the API."
+      ],
+      "stack": ["Kotlin", "Android SDK", "Jetpack Compose", "MVVM", "Hilt", "Retrofit", "REST APIs", "Design Patterns"]
+    },
+    {
+      "id": "patient-management",
+      "name": "Patient Management",
+      "full_name": "Patient Management Microservices Platform",
+      "summary": "A healthcare backend split into 5 Spring Boot services that talk over gRPC and Kafka, with its AWS infrastructure written as code.",
+      "area": "Backend",
+      "repos": { "GitHub": "https://github.com/Harsh181507/patient-management-microservices" },
+      "facts": [
+        "5 Spring Boot microservices: Auth, Patient, Billing, Analytics and API Gateway.",
+        "Spring Cloud Gateway with a custom JWT validation filter for central authentication and routing.",
+        "Kafka event streaming for real-time analytics, and gRPC with Protocol Buffers for billing.",
+        "AWS infrastructure as code with CDK: ECS Fargate, RDS and MSK, checked locally with LocalStack.",
+        "Integration tests with JUnit, and every service containerized with Docker."
+      ],
+      "stack": ["Java", "Spring Boot", "Spring Cloud Gateway", "Microservices", "Apache Kafka", "gRPC", "JWT", "AWS", "LocalStack", "Docker", "JUnit", "REST APIs", "Unit Testing"],
+      "note": "Nothing on the resume says this was deployed to AWS. Say that I wrote its AWS infrastructure as code and checked it locally."
+    }
+  ],
+  "skills": {
+    "Languages": ["Java", "Kotlin", "Python", "C++", "JavaScript", "TypeScript", "SQL"],
+    "Backend": ["Spring Boot", "FastAPI", "Spring Security", "Spring Cloud Gateway", "Microservices", "REST APIs", "JWT", "Apache Kafka", "gRPC"],
+    "Android": ["Android SDK", "Jetpack Compose", "MVVM", "Hilt", "Retrofit", "Room", "Coroutines", "Flow", "Firebase", "Material Design"],
+    "Databases": ["PostgreSQL", "Redis", "SQLite", "NoSQL"],
+    "AI & Search": ["RAG", "LLMs", "Vector Databases (Qdrant)", "Embeddings", "Hybrid Search", "BM25", "Reranking"],
+    "Cloud & DevOps": ["AWS", "Docker", "Docker Compose", "Kubernetes", "Linux", "GitHub Actions", "LocalStack", "CI/CD", "Git"],
+    "Engineering": ["Data Structures & Algorithms", "OOP", "Design Patterns", "Unit Testing", "JUnit", "pytest", "Debugging", "Agile", "SDLC", "Code Reviews", "Problem Solving"]
+  },
+  "awards": [
+    {
+      "id": "polyversity",
+      "title": "Winner, Polyversity Hackathon (All India)",
+      "detail": "First place nationally, with a production-ready solution built using Spring Boot and React."
+    }
+  ]
+}

@@ -1,0 +1,224 @@
+@import 'tailwindcss';
+
+/* The closest free relative of Apple's San Francisco, for visitors who aren't on a Mac */
+@font-face {
+  font-family: 'Inter';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+}
+
+/* The same for Menlo, the typeface of the Terminal. The big file is only fetched for the lines "tree" draws */
+@font-face {
+  font-family: 'DejaVu Mono';
+  font-display: swap;
+  src: url('@fontsource/dejavu-mono/files/dejavu-mono-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'DejaVu Mono';
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/dejavu-mono/files/dejavu-mono-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'DejaVu Mono';
+  font-display: swap;
+  unicode-range: U+2500-257F;
+  src: url('@fontsource/dejavu-mono/files/dejavu-mono-extra-400-normal.woff2') format('woff2');
+}
+
+@theme {
+  --font-mono: 'SF Mono', SFMono-Regular, Menlo, 'DejaVu Mono', Consolas, monospace;
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-win: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif;
+  --font-hello: 'Aubrey', sans-serif;
+  --font-hero: 'Lacquer', sans-serif;
+  --ease-pop: cubic-bezier(0.34, 1.25, 0.64, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: #1a1a1c;
+  }
+  body {
+    margin: 0;
+    font-family: var(--font-ui);
+    color: #fff;
+    -webkit-font-smoothing: antialiased;
+  }
+  button,
+  a,
+  label {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  :focus-visible {
+    outline: 2px solid #4aa3ff;
+    outline-offset: 2px;
+  }
+}
+
+/* ---------- windows ---------- */
+.win {
+  --half: calc(var(--w) / 2);
+  position: absolute;
+  width: var(--w);
+  height: var(--h);
+  /* for browsers that don't have round() yet */
+  left: calc(50vw + 40px);
+  top: calc(50vh - 34px);
+  /* centred in the space to the right of the first folder column, like the headline */
+  left: round(clamp(calc(var(--half) + 8px), calc(50vw + 75px), calc(100vw - var(--half) - 8px)), 1px);
+  /* the same height as the headline, but never under the menu bar or the dock */
+  top: round(max(58px + var(--h) / 2, min(50vh - 11px, 100vh - 131px - var(--h) / 2)), 1px);
+  translate: calc(-50% + var(--dx, 0px)) calc(-50% + var(--dy, 0px));
+}
+.win[data-max='true'] {
+  width: calc(100vw - 24px);
+  height: calc(100vh - 62px - 128px);
+  left: 50%;
+  top: calc(62px + (100vh - 62px - 128px) / 2);
+  translate: -50% -50%;
+}
+.win[data-phase='open'] {
+  animation: win-in 0.38s var(--ease-pop);
+}
+.win[data-phase='closing'],
+.win[data-phase='hiding'] {
+  animation: win-out 0.17s ease-in forwards;
+  pointer-events: none;
+}
+.win[data-phase='hidden'] {
+  display: none;
+}
+@keyframes win-in {
+  from {
+    opacity: 0;
+    scale: 0.88;
+  }
+}
+@keyframes win-out {
+  to {
+    opacity: 0;
+    scale: 0.88;
+  }
+}
+.dragging,
+.dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+.dragging iframe {
+  pointer-events: none;
+}
+
+/* ---------- small things ---------- */
+.fade-in {
+  animation: fade-in 0.2s ease-out;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.slider {
+  height: 3px;
+  appearance: none;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.22);
+  cursor: pointer;
+}
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9px;
+  background: #d8d8da;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
+}
+.slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 9px;
+  background: #d8d8da;
+}
+.fade {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
+}
+.card {
+  border: 1px solid rgb(255 255 255 / 0.05);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.03);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 8px 30px rgb(0 0 0 / 0.2);
+}
+.scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.2) transparent;
+}
+.blink {
+  animation: blink 1.1s steps(1) infinite;
+}
+@keyframes blink {
+  55%,
+  100% {
+    background-color: transparent;
+    color: inherit;
+  }
+}
+.dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.6);
+  animation: dot 1.1s infinite ease-in-out;
+}
+@keyframes dot {
+  0%,
+  70%,
+  100% {
+    opacity: 0.35;
+    translate: 0 0;
+  }
+  35% {
+    opacity: 1;
+    translate: 0 -2px;
+  }
+}
+@keyframes sheet {
+  from {
+    translate: 0 100%;
+  }
+}
+.sheet {
+  animation: sheet 0.32s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+.rise {
+  animation: rise 0.22s ease-out;
+}
+.letter {
+  display: inline-block;
+  transition:
+    transform 0.25s ease-out,
+    font-weight 0.25s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
